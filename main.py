@@ -4,6 +4,7 @@ from src.visualization.eda import plot_eda
 from src.data.split_data import split_dataset
 from src.features.build_features import build_features
 from src.models.train_model import plot_roc_curves
+from src.models.dumb_model import train_dumb_model
 from src.models.knn_model import train_knn_model
 from src.models.dt_model import train_dt_model
 from src.visualization.performance import (
@@ -23,6 +24,7 @@ SUBMISSION_PATH = "output/submission.csv"
 # Colors for the models in the combined ROC plot. Each model keeps its color on every curve.
 DT_COLOR = "#2a6fdb"
 KNN_COLOR = "#e07b1a"
+DUMB_COLOR = "#dbd529"
 
 
 def main() -> None:
@@ -34,7 +36,7 @@ def main() -> None:
     print_info("Raw dataset shape", raw_df.shape)
 
     t = start_step("Cleaning data")
-    clean_df = clean_dataset(raw_df, None)
+    clean_df = clean_dataset(raw_df)
     end_step(t)
     print_info("Cleaned dataset shape", clean_df.shape)
 
@@ -52,6 +54,10 @@ def main() -> None:
     print_info("Training rows", len(X_train))
     print_info("Validation rows", len(X_val))
     print_info("Test rows", len(X_test))
+    
+    t = start_step("Training Dumb Model")
+    dumb_model = train_dumb_model(X_train, y_train)
+    end_step(t)
 
     t = start_step("Training k-NN")
     knn_model, k = train_knn_model(X_train, y_train)
@@ -62,10 +68,16 @@ def main() -> None:
     end_step(t)
 
     # Labels that show the hyperparameters chosen by the grid search
+    dumb_label = f"Always NO Churn"
     knn_label = f"k-NN (k={k})"
     dt_label = f"DT (depth={depth})"
     print_info("Chosen k", k)
     print_info("Chosen max depth", depth)
+    
+    t = start_step("Evaluating Dumb on validation set")
+    y_val_pred_dumb = dumb_model.predict(X_val)
+    val_prob_dumb = dumb_model.predict_proba(X_val)[:, 1]
+    end_step(t)
 
     t = start_step("Evaluating k-NN on validation set")
     y_val_pred_knn = knn_model.predict(X_val)
@@ -78,12 +90,14 @@ def main() -> None:
     end_step(t)
 
     start_step("Plotting validation results")
-    plot_confusion_matrices(y_val, y_val_pred_dt, y_val_pred_knn, dt_label, knn_label)
-    plot_performance_comparison(y_val, y_val_pred_dt, y_val_pred_knn, dt_label, knn_label)
+    plot_confusion_matrices(y_val, y_val_pred_dt, y_val_pred_knn, y_val_pred_dumb, dt_label, knn_label, dumb_label)
+    plot_performance_comparison(y_val, y_val_pred_dt, y_val_pred_knn, y_val_pred_dumb, dt_label, knn_label, dumb_label)
 
     # score each model using ROC AUC
+    auc_dumb = roc_auc_score(y_val, val_prob_dumb)
     auc_knn = roc_auc_score(y_val, val_prob_knn)
     auc_dt = roc_auc_score(y_val, val_prob_dt)
+    print_info(f"{dumb_label} validation AUC", f"{auc_dumb:.3f}")
     print_info(f"{knn_label} validation AUC", f"{auc_knn:.3f}")
     print_info(f"{dt_label} validation AUC", f"{auc_dt:.3f}")
 
@@ -104,6 +118,7 @@ def main() -> None:
     start_step("Plotting ROC curves and test confusion matrix")
     auc_scores = plot_roc_curves(
         [
+            {"label": f"{dumb_label} (validation)", "y_true": y_val, "y_score": val_prob_dumb, "color": DUMB_COLOR},
             {"label": f"{dt_label} (validation)", "y_true": y_val, "y_score": val_prob_dt, "color": DT_COLOR},
             {"label": f"{knn_label} (validation)", "y_true": y_val, "y_score": val_prob_knn, "color": KNN_COLOR},
         ],
