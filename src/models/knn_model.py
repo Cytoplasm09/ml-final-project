@@ -14,7 +14,7 @@ def train_knn_model(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[GridSear
         ("scaler", StandardScaler()),
         ("knn", KNeighborsClassifier())
     ])
-    parameter = {"knn__n_neighbors": [5, 15, 25, 51, 75, 101]}
+    parameter = {"knn__n_neighbors": [5, 25, 75, 101, 151, 201]}
     
     cv = GridSearchCV(model, param_grid=parameter, scoring='roc_auc', cv=3, n_jobs=-1)
     cv.fit(X_train, y_train)

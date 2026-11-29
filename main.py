@@ -34,7 +34,7 @@ def main() -> None:
     print_info("Raw dataset shape", raw_df.shape)
 
     t = start_step("Cleaning data")
-    clean_df, imputer = clean_dataset(raw_df, None)
+    clean_df = clean_dataset(raw_df, None)
     end_step(t)
     print_info("Cleaned dataset shape", clean_df.shape)
 
@@ -42,7 +42,7 @@ def main() -> None:
     clean_df = build_features(clean_df)
     end_step(t)
 
-    # Plotting steps are not timed: plt.show() waits until the window is closed.
+    # Plotting steps are not timed because plt.show() waits until the window is closed to continue
     start_step("Creating EDA visuals")
     plot_eda(clean_df)
 
@@ -81,18 +81,20 @@ def main() -> None:
     plot_confusion_matrices(y_val, y_val_pred_dt, y_val_pred_knn, dt_label, knn_label)
     plot_performance_comparison(y_val, y_val_pred_dt, y_val_pred_knn, dt_label, knn_label)
 
-    # Pick the model with the higher validation AUC
+    # score each model using ROC AUC
     auc_knn = roc_auc_score(y_val, val_prob_knn)
     auc_dt = roc_auc_score(y_val, val_prob_dt)
     print_info(f"{knn_label} validation AUC", f"{auc_knn:.3f}")
     print_info(f"{dt_label} validation AUC", f"{auc_dt:.3f}")
 
+    # Pick the model with the higher validation AUC
     if auc_knn >= auc_dt:
         best_model, best_label, best_color = knn_model, knn_label, KNN_COLOR
     else:
         best_model, best_label, best_color = dt_model, dt_label, DT_COLOR
     print_info("Best model", best_label)
 
+    # Test the best model on the training data
     t = start_step(f"Testing best model ({best_label})")
     y_test_pred = best_model.predict(X_test)
     test_prob = best_model.predict_proba(X_test)[:, 1]
@@ -117,9 +119,9 @@ def main() -> None:
     plt.tight_layout()
     plt.show()
 
-    t = start_step(f"Predicting churn for test file ({best_label})")
+    t = start_step(f"Predicting churn for test file using ({best_label})")
     raw_test_df = load_dataset(TEST_PATH)
-    clean_test_df, imputer = clean_dataset(raw_test_df, imputer)
+    clean_test_df = clean_dataset(raw_test_df)
     clean_test_df = build_features(clean_test_df)
     real_test_prob = best_model.predict_proba(clean_test_df)[:, 1]
 
