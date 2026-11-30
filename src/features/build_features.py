@@ -28,7 +28,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 
 if __name__ == "__main__":
     raw = load_dataset("data/raw/churn_train.csv")
-    clean, _ = clean_dataset(raw, None)
+    clean = clean_dataset(raw)
     features = build_features(clean)
     print(features.head())
     

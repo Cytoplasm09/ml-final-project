@@ -29,7 +29,6 @@ def plot_roc_curves(curves: list[dict], title: str = "ROC Curves") -> list[float
             linewidth=2,
             label=f"{curve['label']}  (AUC = {auc:.3f})",
         )
-    plt.plot([0, 1], [0, 1], ":", color="gray", linewidth=1)
     plt.xlabel("False Positive Rate")
     plt.ylabel("True Positive Rate")
     plt.title(title)
@@ -46,10 +45,10 @@ if __name__ == "__main__":
     from src.models.dt_model import train_dt_model
 
     raw = load_dataset("data/raw/churn_train.csv")
-    clean, _ = clean_dataset(raw, None)
+    clean = clean_dataset(raw)
     features = build_features(clean)
     X_train, X_val, X_test, y_train, y_val, y_test = split_dataset(features)
-    dt_model = train_dt_model(X_train, y_train)
+    dt_model, depth = train_dt_model(X_train, y_train)
     plot_roc_curves([
         {"label": "DT (validation)", "y_true": y_val, "y_score": dt_model.predict_proba(X_val)[:, 1]},
     ])

@@ -17,9 +17,11 @@ def plot_eda(df: pd.DataFrame) -> None:
     plt.grid(False)
     plt.show()
     
+    # multiple="fill" stretches every bar to 100%, so each bar shows the share of churners in that range
     sns.histplot(data=df, x="Last Interaction", hue="Churn", bins=10, multiple="fill")
     plt.show()
 
+    # Churn is 0/1, so its mean in each group is the churn rate
     df.groupby("Last Interaction")["Churn"].mean().plot()
     plt.title("Churn Rate on Each Day Past Last Interaction")
     plt.xlabel("Days since last interaction")
@@ -32,5 +34,5 @@ if __name__ == "__main__":
     from src.data.preprocess import clean_dataset
 
     raw = load_dataset("data/raw/churn_train.csv")
-    clean, _ = clean_dataset(raw, None)
+    clean = clean_dataset(raw)
     plot_eda(clean)

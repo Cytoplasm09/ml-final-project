@@ -15,6 +15,7 @@ def split_dataset(df: pd.DataFrame):
     X_temp, X_test, y_temp, y_test = train_test_split(
         X, y, test_size=0.2, random_state=123, stratify=y
     )
+    # 25% of the remaining 80% is 20% of all rows, which leaves 60% for training
     X_train, X_val, y_train, y_val = train_test_split(
         X_temp, y_temp, test_size=0.25, random_state=123, stratify=y_temp
     )

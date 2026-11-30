@@ -66,7 +66,7 @@ if __name__ == "__main__":
     from src.models.dumb_model import train_dumb_model
 
     raw = load_dataset("data/raw/churn_train.csv")
-    clean, _ = clean_dataset(raw, None)
+    clean = clean_dataset(raw)
     features = build_features(clean)
     X_train, X_val, X_test, y_train, y_val, y_test = split_dataset(features)
     dt_model, depth = train_dt_model(X_train, y_train)

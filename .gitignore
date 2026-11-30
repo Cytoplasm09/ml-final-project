@@ -211,3 +211,4 @@ __marimo__/
 
 # Predictions Output
 output/
+data/processed/*.csv

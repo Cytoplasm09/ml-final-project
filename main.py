@@ -28,6 +28,8 @@ DUMB_COLOR = "#dbd529"
 
 
 def main() -> None:
+    # random seed is set for each function call using random_state=123
+    
     print_header("Customer Churn Prediction")
 
     t = start_step("Loading data")
@@ -76,6 +78,7 @@ def main() -> None:
     
     t = start_step("Evaluating Dumb on validation set")
     y_val_pred_dumb = dumb_model.predict(X_val)
+    # [:, 1] keeps only the probability of churn, which the ROC curve needs
     val_prob_dumb = dumb_model.predict_proba(X_val)[:, 1]
     end_step(t)
 
@@ -108,7 +111,7 @@ def main() -> None:
         best_model, best_label, best_color = dt_model, dt_label, DT_COLOR
     print_info("Best model", best_label)
 
-    # Test the best model on the training data
+    # Check the best model on the held-out test split
     t = start_step(f"Testing best model ({best_label})")
     y_test_pred = best_model.predict(X_test)
     test_prob = best_model.predict_proba(X_test)[:, 1]
@@ -116,6 +119,7 @@ def main() -> None:
     end_step(t)
 
     start_step("Plotting ROC curves and test confusion matrix")
+    # each dict is one curve on the same plot, see plot_roc_curves for what the keys mean
     auc_scores = plot_roc_curves(
         [
             {"label": f"{dumb_label} (validation)", "y_true": y_val, "y_score": val_prob_dumb, "color": DUMB_COLOR},
@@ -136,10 +140,12 @@ def main() -> None:
 
     t = start_step(f"Predicting churn for test file using ({best_label})")
     raw_test_df = load_dataset(TEST_PATH)
+    # the unlabeled test file goes through the same cleaning and feature steps so its columns match the training data
     clean_test_df = clean_dataset(raw_test_df)
     clean_test_df = build_features(clean_test_df)
     real_test_prob = best_model.predict_proba(clean_test_df)[:, 1]
 
+    # take the IDs from raw_test_df because clean_dataset drops CustomerID, the rows are still in the same order
     output = raw_test_df[["CustomerID"]].copy()
     output["Churn"] = real_test_prob
     os.makedirs("output", exist_ok=True)
