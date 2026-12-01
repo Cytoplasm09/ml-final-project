@@ -3,7 +3,6 @@ from src.data.preprocess import clean_dataset
 from src.visualization.eda import plot_eda
 from src.data.split_data import split_dataset
 from src.features.build_features import build_features
-from src.models.train_model import plot_roc_curves
 from src.models.dumb_model import train_dumb_model
 from src.models.knn_model import train_knn_model
 from src.models.dt_model import train_dt_model
@@ -11,8 +10,10 @@ from src.models.gradient_model import train_gradient_model
 from src.visualization.performance import (
     plot_confusion_matrices,
     plot_performance_comparison,
+    plot_roc_curves
 )
 from src.utils.helper_functions import print_header, print_info, start_step, end_step
+
 from sklearn.metrics import confusion_matrix, roc_auc_score
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -23,9 +24,9 @@ TEST_PATH = "data/raw/churn_test.csv"
 SUBMISSION_PATH = "output/submission.csv"
 
 models = [
-    {"name": "dumb",        "train": train_dumb_model,      "color": "#2a6fdb",  "cmap": "Greys"},
+    {"name": "dumb",        "train": train_dumb_model,      "color": "#3a4556",  "cmap": "Greys"},
     #{"name": "knn",         "train": train_knn_model,       "color": "#e07b1a",  "cmap": "Oranges"},
-    {"name": "dt",          "train": train_dt_model,        "color": "#dbd529",  "cmap": "Blues"},
+    {"name": "dt",          "train": train_dt_model,        "color": "#2d74ef",  "cmap": "Blues"},
     {"name": "gradient",    "train": train_gradient_model,  "color": "#c70afc",  "cmap": "Purples"},
 ]
 
@@ -60,13 +61,13 @@ def main() -> None:
     print_info("Validation rows", len(X_val))
     print_info("Test rows", len(X_test))
     
-    # Model training
+    # Model training on train set
     for model in models:
         t = start_step(f"Training {model['name']} Model")
         model["model"], model["label"] = model["train"](X_train, y_train)
         end_step(t)
     
-    # Evaluating models
+    # Evaluating models on validation set
     for model in models:
         t = start_step(f"Evaluating {model['label']} on validation set")
         model['y_pred'] = model['model'].predict(X_val)
@@ -90,7 +91,7 @@ def main() -> None:
             best_model = model
     print_info("Best model", best_model['label'])
 
-    # Check the best model on the held-out test split
+    # Test the best model on the test set
     t = start_step(f"Testing best model ({best_model['label']})")
     y_test_pred = best_model['model'].predict(X_test)
     test_prob = best_model['model'].predict_proba(X_test)[:, 1]

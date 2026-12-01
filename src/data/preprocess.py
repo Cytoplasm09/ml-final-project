@@ -2,12 +2,13 @@ import os
 import pandas as pd
 from .load_data import load_dataset
 
-from sklearn.impute import SimpleImputer
-
 
 def clean_dataset(df: pd.DataFrame):
     """
     Clean the raw churn data. Drops columns that are identifiers or leak the target.
+    
+    Returns: 
+        The cleaned dataset without modifying the original.
     """
     
     df = df.copy()
