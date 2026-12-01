@@ -19,6 +19,8 @@ def plot_eda(df: pd.DataFrame) -> None:
     
     # multiple="fill" stretches every bar to 100%, so each bar shows the share of churners in that range
     sns.histplot(data=df, x="Last Interaction", hue="Churn", bins=10, multiple="fill")
+    plt.title("Ratio of Churn against Last Interaction")
+    plt.ylabel("Ratio of Churn")
     plt.show()
 
     # Churn is 0/1, so its mean in each group is the churn rate
