@@ -49,7 +49,7 @@ def main() -> None:
     clean_test_df = clean_dataset(raw_test_df)
     end_step(t)
     print_info("Cleaned dataset shape", clean_df.shape)
-    print_info("Cleaned dataset shape", clean_test_df.shape)
+    print_info("Cleaned train dataset shape", clean_test_df.shape)
 
 
     t = start_step("Building features")
