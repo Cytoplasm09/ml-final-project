@@ -12,12 +12,12 @@ from src.visualization.performance import (
     plot_performance_comparison,
     plot_roc_curves
 )
+from src.utils.predict_output import predict_output
 from src.utils.helper_functions import print_header, print_info, start_step, end_step
 
 from sklearn.metrics import confusion_matrix, roc_auc_score
 import matplotlib.pyplot as plt
 import seaborn as sns
-import os
 
 TRAIN_PATH = "data/raw/churn_train.csv"
 TEST_PATH = "data/raw/churn_test.csv"
@@ -38,16 +38,23 @@ def main() -> None:
 
     t = start_step("Loading data")
     raw_df = load_dataset(TRAIN_PATH)
+    raw_test_df = load_dataset(TEST_PATH)
     end_step(t)
     print_info("Raw dataset shape", raw_df.shape)
+    print_info("Raw test dataset shape", raw_test_df.shape)
+
 
     t = start_step("Cleaning data")
     clean_df = clean_dataset(raw_df)
+    clean_test_df = clean_dataset(raw_test_df)
     end_step(t)
     print_info("Cleaned dataset shape", clean_df.shape)
+    print_info("Cleaned dataset shape", clean_test_df.shape)
+
 
     t = start_step("Building features")
     clean_df = build_features(clean_df)
+    clean_test_df = build_features(clean_test_df)
     end_step(t)
 
     # Plotting steps are not timed because plt.show() waits until the window is closed to continue
@@ -112,17 +119,7 @@ def main() -> None:
     plt.show()
 
     t = start_step(f"Predicting churn for test file using ({best_model['label']})")
-    raw_test_df = load_dataset(TEST_PATH)
-    # the unlabeled test file goes through the same cleaning and feature steps so its columns match the training data
-    clean_test_df = clean_dataset(raw_test_df)
-    clean_test_df = build_features(clean_test_df)
-    real_test_prob = best_model['model'].predict_proba(clean_test_df)[:, 1]
-
-    # take the IDs from raw_test_df because clean_dataset drops CustomerID, the rows are still in the same order
-    output = raw_test_df[["CustomerID"]].copy()
-    output["Churn"] = real_test_prob
-    os.makedirs("output", exist_ok=True)
-    output.to_csv(SUBMISSION_PATH, index=False)
+    predict_output(best_model, clean_test_df, raw_test_df["CustomerID"], SUBMISSION_PATH)
     end_step(t)
     print_info("Predictions saved to", SUBMISSION_PATH)
 

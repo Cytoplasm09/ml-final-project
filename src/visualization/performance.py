@@ -57,7 +57,7 @@ def plot_roc_curves(models: list[dict], y_true, title: str = "ROC Curves") -> No
     """Plot one ROC curve per model on the same graph.
     The AUC of each curve is added to its legend entry.
     
-    Each model dict needs 'label' and 'y_prob'..
+    Each model dict needs 'label' and 'y_prob'.
     """
 
     plt.figure(figsize=(7, 6))
