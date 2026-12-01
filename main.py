@@ -7,6 +7,7 @@ from src.models.train_model import plot_roc_curves
 from src.models.dumb_model import train_dumb_model
 from src.models.knn_model import train_knn_model
 from src.models.dt_model import train_dt_model
+from src.models.gradient_model import train_gradient_model
 from src.visualization.performance import (
     plot_confusion_matrices,
     plot_performance_comparison,
@@ -21,10 +22,12 @@ TRAIN_PATH = "data/raw/churn_train.csv"
 TEST_PATH = "data/raw/churn_test.csv"
 SUBMISSION_PATH = "output/submission.csv"
 
-# Colors for the models in the combined ROC plot. Each model keeps its color on every curve.
-DT_COLOR = "#2a6fdb"
-KNN_COLOR = "#e07b1a"
-DUMB_COLOR = "#dbd529"
+models = [
+    {"name": "dumb",        "train": train_dumb_model,      "color": "#2a6fdb",  "cmap": "Greys"},
+    #{"name": "knn",         "train": train_knn_model,       "color": "#e07b1a",  "cmap": "Oranges"},
+    {"name": "dt",          "train": train_dt_model,        "color": "#dbd529",  "cmap": "Blues"},
+    {"name": "gradient",    "train": train_gradient_model,  "color": "#c70afc",  "cmap": "Purples"},
+]
 
 
 def main() -> None:
@@ -57,91 +60,62 @@ def main() -> None:
     print_info("Validation rows", len(X_val))
     print_info("Test rows", len(X_test))
     
-    t = start_step("Training Dumb Model")
-    dumb_model = train_dumb_model(X_train, y_train)
-    dumb_label = f"Always NO Churn"
-    end_step(t)
-
-    t = start_step("Training k-NN")
-    knn_model, k = train_knn_model(X_train, y_train)
-    knn_label = f"{k}-NN"
-    print_info("Chosen k", k)
-    end_step(t)
-
-    t = start_step("Training decision tree")
-    dt_model, depth = train_dt_model(X_train, y_train)
-    dt_label = f"DT (depth={depth})"
-    print_info("Chosen max depth", depth)
-    end_step(t)
+    # Model training
+    for model in models:
+        t = start_step(f"Training {model['name']} Model")
+        model["model"], model["label"] = model["train"](X_train, y_train)
+        end_step(t)
     
-    t = start_step("Evaluating Dumb on validation set")
-    y_val_pred_dumb = dumb_model.predict(X_val)
-    # [:, 1] keeps only the probability of churn, which the ROC curve needs
-    val_prob_dumb = dumb_model.predict_proba(X_val)[:, 1]
-    end_step(t)
-
-    t = start_step("Evaluating k-NN on validation set")
-    y_val_pred_knn = knn_model.predict(X_val)
-    val_prob_knn = knn_model.predict_proba(X_val)[:, 1]
-    end_step(t)
-
-    t = start_step("Evaluating decision tree on validation set")
-    y_val_pred_dt = dt_model.predict(X_val)
-    val_prob_dt = dt_model.predict_proba(X_val)[:, 1]
-    end_step(t)
+    # Evaluating models
+    for model in models:
+        t = start_step(f"Evaluating {model['label']} on validation set")
+        model['y_pred'] = model['model'].predict(X_val)
+        # [:, 1] keeps only the probability of churn, which the ROC curve needs
+        model['y_prob'] = model['model'].predict_proba(X_val)[:, 1]
+        end_step(t)
 
     start_step("Plotting validation results")
-    plot_confusion_matrices(y_val, y_val_pred_dt, y_val_pred_knn, y_val_pred_dumb, dt_label, knn_label, dumb_label)
-    plot_performance_comparison(y_val, y_val_pred_dt, y_val_pred_knn, y_val_pred_dumb, dt_label, knn_label, dumb_label)
+    plot_confusion_matrices(models, y_val)
+    plot_performance_comparison(models, y_val)
 
     # score each model using ROC AUC
-    auc_dumb = roc_auc_score(y_val, val_prob_dumb)
-    auc_knn = roc_auc_score(y_val, val_prob_knn)
-    auc_dt = roc_auc_score(y_val, val_prob_dt)
-    print_info(f"{dumb_label} validation AUC", f"{auc_dumb:.3f}")
-    print_info(f"{knn_label} validation AUC", f"{auc_knn:.3f}")
-    print_info(f"{dt_label} validation AUC", f"{auc_dt:.3f}")
+    for model in models:
+        model['auc'] = roc_auc_score(y_val, model['y_prob'])
+        print_info(f"{model['label']} validation AUC", f"{model['auc']:.3f}")
 
-    # Pick the model with the higher validation AUC
-    if auc_knn >= auc_dt:
-        best_model, best_label, best_color = knn_model, knn_label, KNN_COLOR
-    else:
-        best_model, best_label, best_color = dt_model, dt_label, DT_COLOR
-    print_info("Best model", best_label)
+    # Pick the model with the highest validation AUC
+    best_model = models[0]
+    for model in models:
+        if model['auc'] > best_model['auc']:
+            best_model = model
+    print_info("Best model", best_model['label'])
 
     # Check the best model on the held-out test split
-    t = start_step(f"Testing best model ({best_label})")
-    y_test_pred = best_model.predict(X_test)
-    test_prob = best_model.predict_proba(X_test)[:, 1]
-    print_info(f"{best_label} test AUC", f"{roc_auc_score(y_test, test_prob):.3f}")
+    t = start_step(f"Testing best model ({best_model['label']})")
+    y_test_pred = best_model['model'].predict(X_test)
+    test_prob = best_model['model'].predict_proba(X_test)[:, 1]
+    print_info(f"{best_model['label']} test AUC", f"{roc_auc_score(y_test, test_prob):.3f}")
     end_step(t)
 
     start_step("Plotting ROC curves and test confusion matrix")
-    # each dict is one curve on the same plot, see plot_roc_curves for what the keys mean
-    auc_scores = plot_roc_curves(
-        [
-            {"label": f"{dumb_label} (validation)", "y_true": y_val, "y_score": val_prob_dumb, "color": DUMB_COLOR},
-            {"label": f"{dt_label} (validation)", "y_true": y_val, "y_score": val_prob_dt, "color": DT_COLOR},
-            {"label": f"{knn_label} (validation)", "y_true": y_val, "y_score": val_prob_knn, "color": KNN_COLOR},
-        ],
-        title="ROC Curves",
-    )
+    plot_roc_curves(models, y_val, title="ROC Curves (validation)")
 
+    # Confusion matrix for best model
     cm = confusion_matrix(y_test, y_test_pred)
     plt.figure()
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
-    plt.title(f"Best Model ({best_label}) Confusion Matrix - Test Set")
+    plt.title(f"Best Model ({best_model['label']}) Confusion Matrix - Test Set")
     plt.xlabel("Predicted")
     plt.ylabel("Actual")
     plt.tight_layout()
     plt.show()
 
-    t = start_step(f"Predicting churn for test file using ({best_label})")
+    t = start_step(f"Predicting churn for test file using ({best_model['label']})")
     raw_test_df = load_dataset(TEST_PATH)
     # the unlabeled test file goes through the same cleaning and feature steps so its columns match the training data
     clean_test_df = clean_dataset(raw_test_df)
     clean_test_df = build_features(clean_test_df)
-    real_test_prob = best_model.predict_proba(clean_test_df)[:, 1]
+    real_test_prob = best_model['model'].predict_proba(clean_test_df)[:, 1]
 
     # take the IDs from raw_test_df because clean_dataset drops CustomerID, the rows are still in the same order
     output = raw_test_df[["CustomerID"]].copy()

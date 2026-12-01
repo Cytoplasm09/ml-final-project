@@ -4,30 +4,29 @@ from sklearn.metrics import roc_curve, roc_auc_score
 import matplotlib.pyplot as plt
 
 
-def plot_roc_curves(curves: list[dict], title: str = "ROC Curves") -> list[float]:
-    """Plot several ROC curves on one graph.
+def plot_roc_curves(models: list[dict], y_true, title: str = "ROC Curves") -> None:
+    """Plot one ROC curve per model on the same graph.
 
-    Each entry in `curves` is a dict with:
-        label   - name shown in the legend, e.g. "DT (validation)"
-        y_true  - the true 0/1 labels
-        y_score - the predicted probability of class 1
-        color   - optional; give two curves the same color to show they are the same model
-        style   - optional line style, e.g. "--" for a test-set curve
+    `y_true` holds the true 0/1 labels, shared by every model. Each entry in `models` is a dict with:
+        label  - name shown in the legend, e.g. "DT (depth=9)"
+        y_prob - the predicted probability of class 1 for the rows in y_true
+        color  - optional line color, so each model keeps the same color across plots
+        style  - optional line style, e.g. "--"
 
     The AUC of each curve is added to its legend entry.
     """
-    
+
     plt.figure(figsize=(7, 6))
-    for curve in curves:
-        fpr, tpr, _ = roc_curve(curve["y_true"], curve["y_score"])
-        auc = roc_auc_score(curve["y_true"], curve["y_score"])
+    for model in models:
+        fpr, tpr, _ = roc_curve(y_true, model["y_prob"])
+        auc = roc_auc_score(y_true, model["y_prob"])
         plt.plot(
             fpr,
             tpr,
-            linestyle=curve.get("style", "-"),
-            color=curve.get("color"),
+            linestyle=model.get("style", "-"),
+            color=model.get("color"),
             linewidth=2,
-            label=f"{curve['label']}  (AUC = {auc:.3f})",
+            label=f"{model['label']}  (AUC = {auc:.3f})",
         )
     plt.xlabel("False Positive Rate")
     plt.ylabel("True Positive Rate")
@@ -48,7 +47,7 @@ if __name__ == "__main__":
     clean = clean_dataset(raw)
     features = build_features(clean)
     X_train, X_val, X_test, y_train, y_val, y_test = split_dataset(features)
-    dt_model, depth = train_dt_model(X_train, y_train)
+    dt_model, dt_label = train_dt_model(X_train, y_train)
     plot_roc_curves([
-        {"label": "DT (validation)", "y_true": y_val, "y_score": dt_model.predict_proba(X_val)[:, 1]},
-    ])
+        {"label": dt_label, "y_prob": dt_model.predict_proba(X_val)[:, 1]},
+    ], y_val)
