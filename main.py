@@ -59,22 +59,20 @@ def main() -> None:
     
     t = start_step("Training Dumb Model")
     dumb_model = train_dumb_model(X_train, y_train)
+    dumb_label = f"Always NO Churn"
     end_step(t)
 
     t = start_step("Training k-NN")
     knn_model, k = train_knn_model(X_train, y_train)
+    knn_label = f"{k}-NN"
+    print_info("Chosen k", k)
     end_step(t)
 
     t = start_step("Training decision tree")
     dt_model, depth = train_dt_model(X_train, y_train)
-    end_step(t)
-
-    # Labels that show the hyperparameters chosen by the grid search
-    dumb_label = f"Always NO Churn"
-    knn_label = f"k-NN (k={k})"
     dt_label = f"DT (depth={depth})"
-    print_info("Chosen k", k)
     print_info("Chosen max depth", depth)
+    end_step(t)
     
     t = start_step("Evaluating Dumb on validation set")
     y_val_pred_dumb = dumb_model.predict(X_val)

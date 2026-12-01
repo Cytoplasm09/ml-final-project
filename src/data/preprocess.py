@@ -22,6 +22,8 @@ def clean_dataset(df: pd.DataFrame):
     # this matches the original Payment Delay in every row where it exists, so the whole column is recomputed
     df['Payment Delay'] = (df['Last Payment Date'] - df['Last Due Date']).dt.days
     
+    df = df.fillna({'Tenure': 0})
+    
     # drop columns that are not useful for ML or leak data
     # Customer Status lines up exactly with Churn in the training data, and CustomerID is just an identifier
     df = df.drop(columns=['Last Due Date', 'Last Payment Date', 'Customer Status', 'CustomerID'])
