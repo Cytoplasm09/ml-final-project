@@ -5,7 +5,11 @@ from src.data.load_data import load_dataset
 from src.data.preprocess import clean_dataset
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build model features from the cleaned data and return the DataFrame."""
+    """Build model features from the cleaned data and return the DataFrame.
+    
+    Returns:
+        modified DataFrame
+    """
     
     df['Subscription Type'] = df['Subscription Type'].replace({
         'Basic': 0,

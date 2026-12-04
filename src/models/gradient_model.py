@@ -4,7 +4,11 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 
 def train_gradient_model(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[HistGradientBoostingClassifier, str]:
-    """Train Histogram Gradient Boosting Classifer tree."""
+    """Train Histogram Gradient Boosting Classifier tree.
+    
+    Returns:
+        Tuple with the model (`HistGradientBoostingClassifier`) and the label name (`str`).
+    """
     
 
     model = HistGradientBoostingClassifier(random_state=123)

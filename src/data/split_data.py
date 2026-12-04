@@ -8,7 +8,8 @@ def split_dataset(df: pd.DataFrame):
     """Split the data into 60% train, 20% validation and 20% test sets.
 
     The split is stratified on Churn so each set keeps the same churn rate.
-    Returns X_train, X_val, X_test, y_train, y_val, y_test.
+    Returns:
+        X_train, X_val, X_test, y_train, y_val, y_test
     """
     X = df.drop("Churn", axis=1)
     y = df["Churn"]

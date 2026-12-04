@@ -18,7 +18,11 @@ def print_info(label: str, value) -> None:
 
 
 def start_step(name: str) -> float:
-    """Print the name of a pipeline step and return the time it started."""
+    """Print the name of a pipeline step and return the time it started.
+    
+    Returns:
+        `float` of the current time.
+    """
     print(f"\n>>> {name}")
     return time.perf_counter()
 

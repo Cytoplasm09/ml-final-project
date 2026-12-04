@@ -3,11 +3,11 @@ import pandas as pd
 from .load_data import load_dataset
 
 
-def clean_dataset(df: pd.DataFrame):
+def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
     """
     Clean the raw churn data. Drops columns that are identifiers or leak the target.
     
-    Returns: 
+    Returns:
         The cleaned dataset without modifying the original.
     """
     
@@ -22,8 +22,6 @@ def clean_dataset(df: pd.DataFrame):
     # Fill in missing Payment Delay values by subtracting Last Payment Date with Last Due Date
     # this matches the original Payment Delay in every row where it exists, so the whole column is recomputed
     df['Payment Delay'] = (df['Last Payment Date'] - df['Last Due Date']).dt.days
-    
-    df = df.fillna({'Tenure': 0})
     
     # drop columns that are not useful for ML or leak data
     # Customer Status lines up exactly with Churn in the training data, and CustomerID is just an identifier

@@ -5,7 +5,11 @@ from sklearn.model_selection import GridSearchCV
 
 
 def train_dt_model(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[GridSearchCV, str]:
-    """Train decision tree."""
+    """Train decision tree using a GridSearchCV.
+    
+    Returns:
+        Tuple with the model (`GridSearchCV`) and the label name (`str`).
+    """
 
     # 18 depths x 9 leaf sizes = 162 combinations, each scored with 3-fold cross validation
     # n_jobs=-1 runs the fits in parallel on all CPU cores

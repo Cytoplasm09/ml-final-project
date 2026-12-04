@@ -8,9 +8,12 @@ from sklearn.model_selection import GridSearchCV
 
 
 def train_knn_model(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[GridSearchCV, str]:
-    """Train and return a k-NN classifier."""
-    # imputing and scaling are inside the pipeline so they are only fit on the training folds (no leakage)
-    # scaling matters because k-NN uses distances
+    """Train and return a k-NN classifier.
+    
+    Returns:
+        Tuple with the model (`GridSearchCV`) and the label name (`str`).
+    """
+
     model = Pipeline([
         ("imputer", SimpleImputer(strategy='median')),
         ("scaler", StandardScaler()),
